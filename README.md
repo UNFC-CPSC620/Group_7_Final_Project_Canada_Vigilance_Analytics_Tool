@@ -1,0 +1,2 @@
+# Group_7_Final_Project_Canada_Vigilance_Analytics_Tool
+Activity for CPSC620 Agile Software Development Course at UNFC
