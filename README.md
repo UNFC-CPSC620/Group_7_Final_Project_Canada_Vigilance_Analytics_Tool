@@ -19,3 +19,58 @@ for the Canada Vigilance Adverse Reaction Analytics Tool.
 | **Collaboration Schedule** | Sprint Planning takes place at the beginning of each sprint. Team members maintain communication through WhatsApp throughout the day. A daily standup meeting time will be agreed upon for the duration of both sprints. |
 | **Communication Channels** | **WhatsApp:** Daily communication, coordination, and meeting arrangements.<br>**GitHub:** Source code, branches, pull requests, peer reviews, and documentation.<br>**GitHub Projects:** Product Backlog, sprint planning, task assignments, and progress tracking. |
 
+
+# Canada Vigilance Adverse Reaction Analytics Tool
+
+## Project Overview
+Brief description of the project and objectives.
+
+## Team Members
+- Oscar
+- Roy
+- Millicent
+- Basil
+
+## Product Vision
+Develop an interactive tool that helps users
+explore Canada Vigilance reporting patterns.
+
+## Dataset Description
+Describe the three datasets and relationships.
+
+## Project Structure
+Explain the Python modules and directories.
+
+## Installation and Setup
+
+### 1. Clone the Repository
+git clone <repository-url>
+
+### 2. Install Dependencies
+python -m pip install -r requirements-dev.txt
+
+### 3. Add the Datasets
+Place all three CSV files inside data/raw/.
+
+### 4. Run the Dashboard
+python -m streamlit run app.py
+
+### 5. Run Tests
+python -m pytest -v
+
+## Agile Development
+- Product Backlog: 12 User Stories
+- Sprint 1: Initial functional dashboard
+- Sprint 2: Additional analytics and improvements
+- TDD: At least 5 User Stories
+- Refactoring: At least 2 major activities
+
+## Team Liftoff Charter
+Link to docs/team_charter.md.
+
+## GitHub Project
+Add your GitHub Project URL.
+
+## Limitations
+The dataset contains suspected adverse reaction
+reports and cannot establish drug causation.
