@@ -58,11 +58,14 @@ def _read_table(path: Path) -> pd.DataFrame:
 def _load_reports(path: Path, diagnostics: list[ValidationCount]) -> pd.DataFrame:
     reports = valid_keys(_read_table(path), "REPORT_ID", "Reports", diagnostics)
     versions = pd.to_numeric(reports["VERSION_NO"], errors="coerce")
-    reports = reports.assign(_version=versions).sort_values("_version", ascending=False, kind="stable")
+    reports = reports.assign(_version=versions).sort_values(
+        "_version", ascending=False, na_position="last", kind="stable",
+    )
     duplicate = reports["REPORT_ID"].duplicated()
     diagnostics.append(ValidationCount(
         "Reports", "Duplicate primary key", int(duplicate.sum()), SOURCE_ROWS,
-        "Retained the highest numeric version per report. Ties retain the first source row.",
+        "Highest numeric version wins regardless of receipt date. "
+        "Missing or unparseable versions sort last. Ties retain the first source row.",
     ))
     reports = reports.loc[~duplicate].drop(columns="_version").sort_index().copy()
 

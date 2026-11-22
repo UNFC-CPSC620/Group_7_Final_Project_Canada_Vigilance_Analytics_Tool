@@ -12,7 +12,7 @@ def write_inputs(path, dirty=False):
         ["2", "0", "2025-04-07", "Yes", "Male", "65", "65", "Years"],
     ]
     drugs = [["10", "1", "Example A"], ["11", "001", "Example B"]]
-    reactions = [["20", "0001", "Example symptom"], ["21", "2", "Other symptom"]]
+    reactions = [["20", " 0001 ", "Example symptom"], ["21", "2", "Other symptom"]]
     if dirty:
         reports.extend([
             ["1.0", "0", "01-JAN-24", "No", "Female", "62", "62", "Years"],
@@ -42,6 +42,47 @@ def test_us01_canonical_keys_keep_one_to_many_and_drop_orphans(tmp_path):
     assert data.drugs["REPORT_ID"].tolist() == ["1", "1", "2"]
     assert data.reactions["REPORT_ID"].tolist() == ["1", "2"]
     assert filter_reports(data, products=["Orphan"]).empty
+
+
+def test_us01_highest_version_wins_over_later_receipt_date(tmp_path):
+    write_inputs(tmp_path, dirty=True)
+    path = tmp_path / "reports.csv"
+    reports = pd.read_csv(path, dtype="string")
+    # Version 0 has a newer date and occurs first in the input.
+    reports.loc[2, "DATINTRECEIVED"] = "07-APR-25"
+    reports.iloc[[2, 0, 1, 3, 4]].to_csv(path, index=False)
+
+    retained = load_data(tmp_path).reports.set_index("REPORT_ID").loc["1"]
+    assert retained["VERSION_NO"] == "1"
+    assert retained["DATINTRECEIVED"] == pd.Timestamp("2024-01-01")
+
+
+def test_us01_missing_and_unparseable_versions_sort_last(tmp_path):
+    write_inputs(tmp_path)
+    path = tmp_path / "reports.csv"
+    report = pd.read_csv(path, dtype="string").iloc[[0]]
+    versions = pd.concat(
+        [
+            report.assign(REPORT_ID=report_id, VERSION_NO=version, DATINTRECEIVED=date)
+            for report_id, version, date in (
+                ("1", "", "2025-01-01"),
+                ("1", "invalid", "2025-01-02"),
+                ("1", "0", "2024-01-01"),
+                ("2", "invalid", "2024-02-01"),
+                ("2", "", "2025-02-01"),
+                ("3", "2", "2024-03-01"),
+                ("3", "2", "2025-03-01"),
+            )
+        ],
+        ignore_index=True,
+    )
+    versions.to_csv(path, index=False)
+
+    retained = load_data(tmp_path).reports.set_index("REPORT_ID")
+    assert retained["VERSION_NO"].to_dict() == {"1": "0", "2": "invalid", "3": "2"}
+    assert retained["DATINTRECEIVED"].tolist() == [
+        pd.Timestamp("2024-01-01"), pd.Timestamp("2024-02-01"), pd.Timestamp("2024-03-01"),
+    ]
 
 
 def test_us01_missing_files_and_columns_name_the_problem(tmp_path):

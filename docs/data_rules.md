@@ -12,7 +12,7 @@ The course data dictionary defines the file grain and the meanings of
 | `reactions.csv` | `REACTION_ID`, `REPORT_ID`, `PT_NAME_ENG` |
 
 - The loader trims key values and canonicalizes whole-number IDs as text. Zero padding and a decimal suffix containing only zeros have no effect on the ID. Missing and malformed keys are excluded and counted.
-- A report ID contributes at most one report. The highest numeric version wins. Tied versions and groups with no numeric version keep the first source row.
+- A report ID contributes at most one report. The loader ranks duplicate rows by the numeric value of `VERSION_NO`, regardless of the receipt date. Blank or unparseable version values rank below all numeric versions, including version zero. Ties and groups with no numeric version keep the first source row. The selected row supplies the receipt date. Its version is kept as trimmed text, with blanks stored as missing.
 - Child rows must match a retained report. Missing or invalid child keys and orphan rows are excluded before checking duplicate child keys. The first eligible row for each child key is retained. Different child keys may link to the same report.
 - A blank product or reaction name preserves the relationship and is omitted from the corresponding named-term filter. Missing seriousness and gender are labeled Unknown.
 - Initial received dates accept the prepared `DD-MON-YY` format and ISO dates. Missing and invalid dates are flagged. The reports remain in the general population and are omitted when a year range applies.
