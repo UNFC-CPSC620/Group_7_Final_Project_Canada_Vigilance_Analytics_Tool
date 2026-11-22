@@ -23,7 +23,9 @@ for the Canada Vigilance Adverse Reaction Analytics Tool.
 # Canada Vigilance Adverse Reaction Analytics Tool
 
 ## Project Overview
-Brief description of the project and objectives.
+Explore prepared Canada Vigilance adverse reaction reports. The dashboard shows
+how the selected distinct reports are distributed across age groups and explains
+the dataset-wide validation results.
 
 ## Team Members
 - Oscar
@@ -36,27 +38,55 @@ Develop an interactive tool that helps users
 explore Canada Vigilance reporting patterns.
 
 ## Dataset Description
-Describe the three datasets and relationships.
+| File | Source rows | Grain |
+| --- | ---: | --- |
+| `reports.csv` | 151,004 | One row per report, keyed by `REPORT_ID` |
+| `report_drugs.csv` | 856,399 | One row per reported drug record, keyed by `REPORT_DRUG_ID` |
+| `reactions.csv` | 631,915 | One row per reported reaction record, keyed by `REACTION_ID` |
+
+The prepared subset covers reports initially received in 2024–2025. Both child
+tables link to `reports.csv` through `REPORT_ID`. Each report can have multiple
+records in each child table. Dashboard filters select matching report IDs
+without joining the two child tables to each other. See the [data rules](docs/data_rules.md).
 
 ## Project Structure
-Explain the Python modules and directories.
+- `app.py` runs the Streamlit dashboard.
+- `canada_vigilance/data_loader.py` loads the files and exposes validation results.
+- `canada_vigilance/validation.py` normalizes keys and records key checks.
+- `canada_vigilance/processing.py` converts dates and ages for analysis.
+- `canada_vigilance/filters.py` selects distinct report cohorts.
+- `canada_vigilance/analytics/comparisons.py` groups selected reports by age.
+- `data/raw/` holds the three prepared input files locally.
+- `tests/`, `docs/`, and `evidence/` hold checks, documentation, and sprint evidence.
 
 ## Installation and Setup
 
 ### 1. Clone the Repository
-git clone <repository-url>
+```sh
+git clone https://github.com/UNFC-CPSC620/Group_7_Final_Project_Canada_Vigilance_Analytics_Tool.git
+cd Group_7_Final_Project_Canada_Vigilance_Analytics_Tool
+```
 
 ### 2. Install Dependencies
+Use Python 3.11 or later.
+
+```sh
 python -m pip install -r requirements-dev.txt
+```
 
 ### 3. Add the Datasets
-Place all three CSV files inside data/raw/.
+Place `reports.csv`, `report_drugs.csv`, and `reactions.csv` in `data/raw/`.
+Set `CANADA_VIGILANCE_DATA` to use a different directory.
 
 ### 4. Run the Dashboard
+```sh
 python -m streamlit run app.py
+```
 
 ### 5. Run Tests
+```sh
 python -m pytest -v
+```
 
 ## Agile Development
 - Product Backlog: 12 User Stories
@@ -66,10 +96,11 @@ python -m pytest -v
 - Refactoring: At least 2 major activities
 
 ## Team Liftoff Charter
-Link to docs/team_charter.md.
+See the [Group 7 team liftoff charter](docs/team_charter.md).
 
 ## GitHub Project
-Add your GitHub Project URL.
+See [Group 7 Final Project Agile](https://github.com/orgs/UNFC-CPSC620/projects/145)
+for the backlog and sprint board.
 
 ## Limitations
 The dataset contains suspected adverse reaction

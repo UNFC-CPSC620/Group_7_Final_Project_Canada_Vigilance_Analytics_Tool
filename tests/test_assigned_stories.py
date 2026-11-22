@@ -86,4 +86,3 @@ def test_us11_bands_match_filtered_distinct_reports(tmp_path):
     counts = age_group_counts(selected)
     assert counts["0–17"] == 1
     assert counts.sum() == selected["REPORT_ID"].nunique() == 1
-

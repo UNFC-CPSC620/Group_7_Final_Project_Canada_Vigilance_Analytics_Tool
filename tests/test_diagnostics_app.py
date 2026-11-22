@@ -34,4 +34,3 @@ def test_us08_clean_inputs_show_zero_flags(tmp_path, monkeypatch):
     app = AppTest.from_file(str(APP), default_timeout=25).run()
     assert not app.exception
     assert app.dataframe[1].value["Count"].eq(0).all()
-
