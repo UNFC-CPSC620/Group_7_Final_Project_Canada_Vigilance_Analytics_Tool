@@ -26,6 +26,9 @@ entry point returns the same object as `load_all_data(path)`.
 Missing or unreadable files, missing required columns, and input files with no
 data rows raise `DataError` with the filename. Each `ValidationCount` in
 `data.diagnostics` has a dataset, check, count, unit, and handling rule.
+Dashboard pages can display these results with
+`canada_vigilance.diagnostics.show_diagnostics(data.diagnostics)`. Pass the
+loader's original diagnostics even when the page filters the report table.
 
 ## Tables and fields
 
