@@ -36,10 +36,15 @@ Develop an interactive tool that helps users
 explore Canada Vigilance reporting patterns.
 
 ## Dataset Description
-Describe the three datasets and relationships.
+The prepared data contains one row per report in `reports.csv`. The
+`report_drugs.csv` and `reactions.csv` files can each contain several rows
+for a single `REPORT_ID`. Use the [data foundation guide](docs/data_rules.md)
+for the shared loader, validation rules, and full-data verification results.
 
 ## Project Structure
-Explain the Python modules and directories.
+The `canada_vigilance/` package contains the shared loader, validation, and
+processing code. Fixture tests are in `tests/`. The three prepared CSVs
+belong in `data/raw/`.
 
 ## Installation and Setup
 
@@ -50,7 +55,8 @@ git clone <repository-url>
 python -m pip install -r requirements-dev.txt
 
 ### 3. Add the Datasets
-Place all three CSV files inside data/raw/.
+Copy the supplied `reports.csv`, `report_drugs.csv`, and `reactions.csv` into
+`data/raw/`. The repository does not include the prepared CSVs.
 
 ### 4. Run the Dashboard
 python -m streamlit run app.py
