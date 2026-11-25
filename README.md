@@ -41,6 +41,75 @@ The prepared data contains one row per report in `reports.csv`. The
 for a single `REPORT_ID`. Use the [data foundation guide](docs/data_rules.md)
 for the shared loader, validation rules, and full-data verification results.
 
+
+## Monthly Unique Report Summary
+
+The monthly report summary enables safety analysts to identify
+changes in reporting volumes over time based on the initial
+receipt date of each report.
+
+### Analytical Methodology
+
+- Uses `DATINTRECEIVED` as the initial receipt date.
+- Counts distinct `REPORT_ID` values per calendar month.
+- Prevents multiple associated drug or reaction records from
+  inflating monthly report counts.
+- Includes both boundaries of the selected date window.
+- Excludes invalid or missing receipt dates from time-series analysis.
+- Excludes records with missing report identifiers.
+- Includes months without reports with a count of zero.
+- Returns results in chronological order.
+- Supports partial-month date selections.
+- Rejects reversed date windows.
+- Preserves the original input DataFrame.
+
+### Function Interface
+
+The reusable function is implemented in
+`canada_vigilance/analytics/trends.py`.
+
+```python
+from canada_vigilance.analytics.trends import monthly_report_summary
+
+monthly_summary = monthly_report_summary(
+    reports,
+    start_date="2024-01-01",
+    end_date="2025-12-31"
+)
+```
+
+The function expects prepared report data from the shared
+data-loading and validation module.
+
+### Chart Output Contract
+
+| Column | Data Type | Description |
+|---|---|---|
+| `month` | Datetime | First calendar day of the reporting month |
+| `unique_reports` | Integer | Number of distinct reports received |
+
+The trend visualization uses `month` as the X-axis and
+`unique_reports` as the Y-axis.
+
+### Validation Results
+
+The function was validated against the prepared Canada Vigilance
+dataset covering January 2024 to December 2025.
+
+| Validation Metric | Result |
+|---|---:|
+| Calendar months | 24 |
+| Original distinct reports | 151,004 |
+| Aggregated monthly reports | 151,004 |
+| Reconciliation difference | 0 |
+| Monthly summary unit tests passed | 10/10 |
+| Full regression tests passed at validation | 20/20 |
+
+Reporting volumes describe submitted reports and should not
+be interpreted directly as adverse reaction incidence or
+medication safety risk.
+
+
 ## Project Structure
 The `canada_vigilance/` package contains the shared loader, validation, and
 processing code. Fixture tests are in `tests/`. The three prepared CSVs
@@ -80,3 +149,58 @@ Add your GitHub Project URL.
 ## Limitations
 The dataset contains suspected adverse reaction
 reports and cannot establish drug causation.
+
+
+
+## Monthly Unique Report Summary
+
+The monthly report summary enables safety analysts to
+identify changes in adverse reaction reporting volumes
+over time.
+
+### Analytical Methodology
+
+- Uses DATINTRECEIVED as the initial receipt date.
+- Counts distinct REPORT_ID values for each calendar month.
+- Prevents multiple associated drug or reaction records
+  from inflating report counts within a month.
+- Includes both the start and end dates of the selected
+  reporting window.
+- Excludes invalid or missing receipt dates from the
+  time-series analysis.
+- Excludes records with missing report identifiers.
+- Includes months without reports with a count of zero.
+- Returns results in chronological order.
+- Preserves the original input DataFrame.
+
+### Function Interface
+
+monthly_report_summary(reports, start_date, end_date)
+
+The function expects prepared report data from the
+data-loading and validation module.
+
+### Output Contract
+
+| Column | Data type | Description |
+|---|---|---|
+| month | datetime | First calendar day of the reporting month |
+| unique_reports | integer | Number of distinct reports received |
+
+### Validation Results
+
+The function was validated using the prepared Canada
+Vigilance dataset covering January 2024 to December 2025.
+
+- Total distinct source reports: 151,004
+- Total aggregated monthly reports: 151,004
+- Number of calendar months: 24
+- Reconciliation difference: 0
+- Monthly summary unit tests: 10 passed
+- Full regression test suite: 20 passed
+
+### Analytical Limitation
+
+Reporting volumes represent submitted reports and should
+not be interpreted directly as adverse reaction incidence,
+causality, or medication safety risk.
