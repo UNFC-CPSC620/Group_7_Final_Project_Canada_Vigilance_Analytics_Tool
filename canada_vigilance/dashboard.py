@@ -1,26 +1,11 @@
 
-"""Dashboard integration logic for US-04."""
-
-
-def build_dashboard_data(
-    reports,
-    drugs,
-    reactions,
-    start_date,
-    end_date,
-    top_n=10,
-):
-    """Prepare the data displayed in the dashboard."""
-    raise 
-"""Prepare dashboard-ready results for US-04."""
+"""Dashboard integration and data preparation for US-04."""
 
 from dataclasses import dataclass
 
 import pandas as pd
 
-from canada_vigilance.analytics.trends import (
-    monthly_report_summary,
-)
+from canada_vigilance.analytics.trends import monthly_report_summary
 from canada_vigilance.analytics.rankings import (
     rank_products,
     rank_reactions,
@@ -29,7 +14,7 @@ from canada_vigilance.analytics.rankings import (
 
 @dataclass(frozen=True)
 class DashboardData:
-    """Results displayed by the Streamlit dashboard."""
+    """Prepared results used by the Streamlit interface."""
 
     unique_reports: int
     drug_records: int
@@ -39,17 +24,9 @@ class DashboardData:
     reaction_rankings: pd.DataFrame
 
 
-def build_dashboard_data(
-    reports,
-    drugs,
-    reactions,
-    start_date,
-    end_date,
-    top_n=10,
-):
-    """Build summaries for the selected report population."""
+def _validate_controls(start_date, end_date, top_n):
+    """Validate the selected reporting period and ranking limit."""
 
-    # 1. Validate dashboard controls
     if not isinstance(top_n, int) or top_n < 1:
         raise ValueError("Top-N must be a positive integer")
 
@@ -63,66 +40,98 @@ def build_dashboard_data(
         ) from exc
 
     if pd.isna(start) or pd.isna(end):
-        raise ValueError(
-            "Start and end dates must be valid"
-        )
+        raise ValueError("Start and end dates must be valid")
 
     if start > end:
         raise ValueError(
             "Start date must not be after end date"
         )
 
-    # 2. Select reports using initial receipt dates
+    return start, end
+
+
+def _select_reports(reports, start, end):
+    """Select reports using their initial receipt dates."""
+
     received = pd.to_datetime(
         reports["DATINTRECEIVED"],
         errors="coerce",
     ).dt.normalize()
 
-    selected_reports = reports.loc[
+    return reports.loc[
         received.between(start, end)
     ].copy()
 
-    # 3. Identify the selected report IDs
-    selected_ids = (
-        selected_reports["REPORT_ID"]
-        .dropna()
-        .unique()
+
+def _unique_report_ids(reports):
+    """Return unique, non-missing report identifiers."""
+
+    return reports["REPORT_ID"].dropna().unique()
+
+
+def _select_child_rows(children, report_ids):
+    """Keep child records associated with selected reports."""
+
+    return children.loc[
+        children["REPORT_ID"].isin(report_ids)
+    ].copy()
+
+
+def build_dashboard_data(
+    reports,
+    drugs,
+    reactions,
+    start_date,
+    end_date,
+    top_n=10,
+):
+    """Combine existing analytics into dashboard-ready results."""
+
+    # 1. Validate input controls
+    start, end = _validate_controls(
+        start_date, end_date, top_n
     )
 
-    # 4. Filter associated drug and reaction records
-    selected_drugs = drugs.loc[
-        drugs["REPORT_ID"].isin(selected_ids)
-    ].copy()
+    # 2. Filter the report population
+    selected_reports = _select_reports(
+        reports, start, end
+    )
 
-    selected_reactions = reactions.loc[
-        reactions["REPORT_ID"].isin(selected_ids)
-    ].copy()
+    report_ids = _unique_report_ids(selected_reports)
 
-    # 5. Generate monthly trends using Millicent's function
+    # 3. Filter related records
+    selected_drugs = _select_child_rows(
+        drugs, report_ids
+    )
+
+    selected_reactions = _select_child_rows(
+        reactions, report_ids
+    )
+
+    # 4. Reuse Millicent's monthly trend analysis
     monthly = monthly_report_summary(
-        selected_reports,
-        start,
-        end,
+        selected_reports, start, end
     )
 
-    # 6. Generate rankings using Basil's functions
-    product_rankings = rank_products(
-        selected_drugs
-    ).head(top_n).copy()
+    # 5. Reuse Basil's ranking functions
+    product_rankings = (
+        rank_products(selected_drugs)
+        .head(top_n)
+        .copy()
+    )
 
-    reaction_rankings = rank_reactions(
-        selected_reactions
-    ).head(top_n).copy()
+    reaction_rankings = (
+        rank_reactions(selected_reactions)
+        .head(top_n)
+        .copy()
+    )
 
-    # 7. Return all prepared dashboard results
+    # 6. Return the dashboard results
     return DashboardData(
-        unique_reports=int(
-            selected_reports["REPORT_ID"].nunique()
-        ),
+        unique_reports=len(report_ids),
         drug_records=len(selected_drugs),
         reaction_records=len(selected_reactions),
         monthly=monthly,
         product_rankings=product_rankings,
         reaction_rankings=reaction_rankings,
     )
-
