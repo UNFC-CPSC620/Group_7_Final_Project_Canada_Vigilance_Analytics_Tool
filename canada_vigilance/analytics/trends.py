@@ -17,9 +17,18 @@ def monthly_report_summary(
 
     Parameters
     ----------
-    reports : pd.DataFrame
-        Prepared report records containing REPORT_ID and
-        DATINTRECEIVED.
+        reports : pd.DataFrame
+        Prepared report data returned by the shared data loader.
+        The DataFrame must contain REPORT_ID and DATINTRECEIVED
+        columns. DATINTRECEIVED is expected to contain dates
+        already parsed into a pandas datetime data type by
+        the shared loader.
+
+        Raw date strings with mixed formats should be processed
+        by the shared loader before calling this function.
+        Missing or invalid receipt dates are excluded from
+        the monthly time series.
+
     start_date : str or datetime
         Start of the selected date window.
     end_date : str or datetime
@@ -30,17 +39,35 @@ def monthly_report_summary(
     pd.DataFrame
         Columns: month and unique_reports.
         Each month is represented by its first calendar day.
+
+    Raises
+    ------
+    ValueError
+        If either date boundary is missing, cannot be converted
+        to a valid timestamp, or if the start date occurs
+        after the end date.
     """
 
     # 1. Convert and validate the selected date boundaries
-    start = pd.Timestamp(start_date).normalize()
-    end = pd.Timestamp(end_date).normalize()
+    try:
+        start = pd.Timestamp(start_date)
+        end = pd.Timestamp(end_date)
 
-    if pd.isna(start) or pd.isna(end):
-        raise ValueError("Start and end dates must be valid.")
+        if pd.isna(start) or pd.isna(end):
+            raise ValueError("Missing date boundary.")
+
+        start = start.normalize()
+        end = end.normalize()
+
+    except (ValueError, TypeError, OverflowError) as exc:
+        raise ValueError(
+            "Start and end dates must be valid."
+        ) from exc
 
     if start > end:
-        raise ValueError("Start date must not be after end date.")
+        raise ValueError(
+            "Start date must not be after end date."
+        )
 
     # 2. Copy the required columns to avoid modifying the input
     data = reports[["REPORT_ID", "DATINTRECEIVED"]].copy()

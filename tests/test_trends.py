@@ -197,3 +197,68 @@ def test_monthly_summary_preserves_input(
         reports_with_children,
         original
     )
+
+# Test 11: Reject invalid start-date inputs
+@pytest.mark.parametrize(
+    "invalid_date",
+    [None, "", "invalid-date", "2024-02-30", [], {}]
+)
+def test_monthly_summary_rejects_invalid_start_date(
+    reports_with_children,
+    invalid_date
+):
+    with pytest.raises(ValueError):
+        monthly_report_summary(
+            reports_with_children,
+            start_date=invalid_date,
+            end_date="2024-03-31"
+        )
+
+# Test 12: Reject invalid end-date inputs
+@pytest.mark.parametrize(
+    "invalid_date",
+    [None, "", "invalid-date", "2024-02-30", [], {}]
+)
+def test_monthly_summary_rejects_invalid_end_date(
+    reports_with_children,
+    invalid_date
+):
+    with pytest.raises(ValueError):
+        monthly_report_summary(
+            reports_with_children,
+            start_date="2024-01-01",
+            end_date=invalid_date
+        )
+
+
+def test_monthly_summary_accepts_preparsed_datetime_input():
+    """Verify monthly counts using loader-style datetime input."""
+
+    reports = pd.DataFrame({
+        "REPORT_ID": ["1", "1", "2", "3", "4"],
+        "DATINTRECEIVED": pd.to_datetime([
+            "2024-01-15",
+            "2024-01-15",
+            "2024-01-20",
+            "2024-03-10",
+            None
+        ])
+    })
+
+    assert pd.api.types.is_datetime64_any_dtype(
+        reports["DATINTRECEIVED"]
+    )
+
+    result = monthly_report_summary(
+        reports,
+        start_date="2024-01-01",
+        end_date="2024-03-31"
+    )
+
+    assert result["month"].tolist() == [
+        pd.Timestamp("2024-01-01"),
+        pd.Timestamp("2024-02-01"),
+        pd.Timestamp("2024-03-01")
+    ]
+
+    assert result["unique_reports"].tolist() == [2, 0, 1]
