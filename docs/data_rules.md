@@ -57,3 +57,20 @@ invalid initial receipt dates all had zero counts.
 | Missing gender | 7,295 | Distinct reports |
 | Missing product name | 2 | Source rows |
 | Missing reaction term | 17 | Source rows |
+
+## Product and reaction rankings
+
+Filter the validated child rows by the selected reports' `REPORT_ID` values
+before passing them to `rank_products` or `rank_reactions` from
+`canada_vigilance.analytics.rankings`. Run the two summaries independently.
+Each result contains its source label column and `report_count` (distinct
+report IDs per label).
+
+Leading and trailing whitespace is stripped. Missing and blank labels are
+omitted, and labels with different capitalization remain distinct. Counts
+sort from highest to lowest, with ties sorted by label.
+
+Use `create_ranking_chart` from `canada_vigilance.charts` with the result,
+its label column, a chart title and the selected `top_n`. The chart explains
+why category totals can exceed the number of unique reports and shows a message
+when no named terms are available.
