@@ -144,3 +144,56 @@ def test_monthly_summary_handles_empty_data():
     )
 
     assert result["unique_reports"].tolist() == [0, 0, 0]
+
+
+
+# Test 8: Reject reversed date boundaries
+def test_monthly_summary_rejects_reversed_dates(
+    reports_with_children
+):
+    with pytest.raises(ValueError):
+        monthly_report_summary(
+            reports_with_children,
+            start_date="2024-03-31",
+            end_date="2024-01-01"
+        )
+
+
+# Test 9: Handle partial-month date windows
+def test_monthly_summary_handles_partial_months():
+    reports = pd.DataFrame({
+        "REPORT_ID": ["1", "2", "3", "4", "5"],
+        "DATINTRECEIVED": [
+            "2024-01-10",
+            "2024-01-15",
+            "2024-01-31",
+            "2024-02-10",
+            "2024-02-20"
+        ]
+    })
+
+    result = monthly_report_summary(
+        reports,
+        start_date="2024-01-15",
+        end_date="2024-02-10"
+    )
+
+    assert result["unique_reports"].tolist() == [2, 1]
+
+
+# Test 10: Ensure the original dataset is unchanged
+def test_monthly_summary_preserves_input(
+    reports_with_children
+):
+    original = reports_with_children.copy(deep=True)
+
+    monthly_report_summary(
+        reports_with_children,
+        start_date="2024-01-01",
+        end_date="2024-03-31"
+    )
+
+    pd.testing.assert_frame_equal(
+        reports_with_children,
+        original
+    )
