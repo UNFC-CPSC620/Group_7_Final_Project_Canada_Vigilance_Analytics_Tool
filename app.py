@@ -255,6 +255,8 @@ with trends_tab:
 
     st.line_chart(
         monthly_chart_data[["unique_reports"]],
+        x_label="Month of initial receipt",
+        y_label="Unique reports",
     )
 
     with st.expander("View Monthly Data"):
@@ -299,14 +301,14 @@ with rankings_tab:
 
         st.plotly_chart(
             product_chart,
-            use_container_width=True,
+            width="stretch",
         )
 
         with st.expander("View Product Ranking Data"):
             st.dataframe(
                 view.product_rankings,
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
             )
 
     # Reaction rankings
@@ -321,14 +323,14 @@ with rankings_tab:
 
         st.plotly_chart(
             reaction_chart,
-            use_container_width=True,
+            width="stretch",
         )
 
         with st.expander("View Reaction Ranking Data"):
             st.dataframe(
                 view.reaction_rankings,
                 hide_index=True,
-                use_container_width=True,
+                width="stretch",
             )
 
 
