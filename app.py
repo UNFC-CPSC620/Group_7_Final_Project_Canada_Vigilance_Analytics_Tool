@@ -106,6 +106,57 @@ top_n = st.sidebar.slider(
     step=1,
 )
 
+# --------------------------------------------------
+# US-05: PRODUCT AND REACTION COHORT FILTERS
+# --------------------------------------------------
+
+# Build dropdown options from the validated datasets.
+product_names = sorted(
+    term
+    for term in drugs["DRUGNAME"]
+        .dropna()
+        .astype(str)
+        .str.strip()
+        .unique()
+    if term
+)
+
+reaction_names = sorted(
+    term
+    for term in reactions["PT_NAME_ENG"]
+        .dropna()
+        .astype(str)
+        .str.strip()
+        .unique()
+    if term
+)
+
+# Product selector
+selected_product = st.sidebar.selectbox(
+    "Reported Product",
+    options=[None] + product_names,
+    format_func=lambda value: (
+        "All products" if value is None else value
+    ),
+    help="Select reports mentioning this product.",
+)
+
+# Reaction selector
+selected_reaction = st.sidebar.selectbox(
+    "Reported Reaction",
+    options=[None] + reaction_names,
+    format_func=lambda value: (
+        "All reactions" if value is None else value
+    ),
+    help="Select reports mentioning this reaction.",
+)
+
+st.sidebar.caption(
+    "Selecting both filters keeps reports mentioning "
+    "both the product and reaction. Co-reporting does "
+    "not establish causation."
+)
+
 st.sidebar.divider()
 
 st.sidebar.caption(
@@ -136,13 +187,15 @@ start_date, end_date = selected_dates
 
 try:
     view = build_dashboard_data(
-        reports=reports,
-        drugs=drugs,
-        reactions=reactions,
-        start_date=start_date,
-        end_date=end_date,
-        top_n=top_n,
-    )
+    reports=reports,
+    drugs=drugs,
+    reactions=reactions,
+    start_date=start_date,
+    end_date=end_date,
+    top_n=top_n,
+    product=selected_product,
+    reaction=selected_reaction,
+)
 
 except ValueError as error:
     st.error(f"Invalid dashboard selection: {error}")
@@ -186,12 +239,15 @@ st.caption(
 # 8. EMPTY RESULT HANDLING
 # --------------------------------------------------
 
+
 if view.unique_reports == 0:
     st.warning(
-        "No reports match the selected date range. "
-        "Please select a different period."
+        "No reports match the selected filters. "
+        "Try changing the date range or clearing "
+        "a product or reaction filter."
     )
     st.stop()
+
 
 
 # --------------------------------------------------
@@ -209,31 +265,54 @@ overview_tab, trends_tab, rankings_tab = st.tabs([
 # 10. OVERVIEW TAB
 # --------------------------------------------------
 
+
+
 with overview_tab:
 
     st.subheader("Dataset Overview")
 
     st.write(
         "This dashboard summarizes suspected adverse "
-        "reaction reports within the selected "
-        "initial receipt dates."
+        "reaction reports using the selected filters."
+    )
+
+    # Active filter information
+    st.markdown("### Active Filters")
+
+    st.write(
+        f"**Date range:** "
+        f"{start_date:%B %d, %Y} to "
+        f"{end_date:%B %d, %Y}"
     )
 
     st.write(
-        f"**Selected period:** "
-        f"{start_date:%B %d, %Y} to "
-        f"{end_date:%B %d, %Y}"
+        f"**Product:** "
+        f"{selected_product or 'All products'}"
+    )
+
+    st.write(
+        f"**Reaction:** "
+        f"{selected_reaction or 'All reactions'}"
     )
 
     st.write(
         f"**Unique reports:** {view.unique_reports:,}"
     )
 
-    st.write(
-        "Use the Monthly Trends tab to explore "
-        "changes over time and the Rankings tab "
-        "to explore commonly reported terms."
+    st.caption(
+        "When a product and reaction are selected, "
+        "the dashboard includes reports mentioning both. "
+        "Other co-reported products and reactions may "
+        "appear in the rankings. Co-reporting does "
+        "not establish causation."
     )
+
+    st.write(
+        "Explore the Monthly Trends and Rankings tabs "
+        "for more detailed reporting patterns."
+    )
+
+
 
 
 # --------------------------------------------------
