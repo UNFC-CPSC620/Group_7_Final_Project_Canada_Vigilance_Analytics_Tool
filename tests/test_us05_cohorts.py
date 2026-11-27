@@ -1,4 +1,3 @@
-
 from datetime import date
 
 import pandas as pd
@@ -168,29 +167,42 @@ def test_us05_zero_matches_show_empty_results(sample_data):
     assert view.reaction_rankings.empty
 
 
+
 def test_us05_clearing_filters_restores_baseline(sample_data):
-    """No selected product or reaction preserves US-04 behavior."""
+    """Clearing active filters restores the original results."""
 
     reports, drugs, reactions = sample_data
 
+    # Original dashboard without product/reaction filters
     baseline = build_dashboard_data(
-        reports,
-        drugs,
-        reactions,
+        reports, drugs, reactions,
         date(2024, 1, 1),
         date(2024, 2, 29),
     )
 
+    # Apply both filters
+    filtered = build_dashboard_data(
+        reports, drugs, reactions,
+        date(2024, 1, 1),
+        date(2024, 2, 29),
+        product="Drug A",
+        reaction="Headache",
+    )
+
+    # Confirm that filtering changed the population
+    assert filtered.unique_reports == 2
+    assert filtered.unique_reports < baseline.unique_reports
+
+    # Simulate clearing both filters
     cleared = build_dashboard_data(
-        reports,
-        drugs,
-        reactions,
+        reports, drugs, reactions,
         date(2024, 1, 1),
         date(2024, 2, 29),
         product=None,
         reaction=None,
     )
 
+    # The original results must be restored
     assert cleared.unique_reports == baseline.unique_reports
 
     pd.testing.assert_frame_equal(
@@ -207,3 +219,46 @@ def test_us05_clearing_filters_restores_baseline(sample_data):
         cleared.reaction_rankings,
         baseline.reaction_rankings,
     )
+
+
+def test_us05_inclusive_date_boundaries(sample_data):
+    """Reports on both date boundaries must be included."""
+
+    reports, drugs, reactions = sample_data
+
+    cohort = select_report_cohort(
+        reports,
+        drugs,
+        reactions,
+        date(2024, 1, 10),
+        date(2024, 2, 15),
+    )
+
+    assert cohort["REPORT_ID"].tolist() == [
+        "1", "2", "3", "4"
+    ]
+
+
+def test_us05_reaction_ranking_counts_distinct_reports(
+    sample_data,
+):
+    """Repeated reactions within a report count only once."""
+
+    reports, drugs, reactions = sample_data
+
+    view = build_dashboard_data(
+        reports,
+        drugs,
+        reactions,
+        date(2024, 1, 1),
+        date(2024, 2, 29),
+        product="Drug A",
+        reaction="Headache",
+    )
+
+    headache_count = view.reaction_rankings.loc[
+        view.reaction_rankings["PT_NAME_ENG"] == "Headache",
+        "report_count",
+    ].iloc[0]
+
+    assert headache_count == 2
