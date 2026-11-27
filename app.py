@@ -239,12 +239,15 @@ st.caption(
 # 8. EMPTY RESULT HANDLING
 # --------------------------------------------------
 
+
 if view.unique_reports == 0:
     st.warning(
-        "No reports match the selected date range. "
-        "Please select a different period."
+        "No reports match the selected filters. "
+        "Try changing the date range or clearing "
+        "a product or reaction filter."
     )
     st.stop()
+
 
 
 # --------------------------------------------------
@@ -262,46 +265,54 @@ overview_tab, trends_tab, rankings_tab = st.tabs([
 # 10. OVERVIEW TAB
 # --------------------------------------------------
 
+
+
 with overview_tab:
 
     st.subheader("Dataset Overview")
 
     st.write(
         "This dashboard summarizes suspected adverse "
-        "reaction reports within the selected "
-        "initial receipt dates."
+        "reaction reports using the selected filters."
     )
 
+    # Active filter information
+    st.markdown("### Active Filters")
+
     st.write(
-        f"**Selected period:** "
+        f"**Date range:** "
         f"{start_date:%B %d, %Y} to "
         f"{end_date:%B %d, %Y}"
     )
-st.write(
-    f"**Product filter:** "
-    f"{selected_product or 'All products'}"
-)
 
-st.write(
-    f"**Reaction filter:** "
-    f"{selected_reaction or 'All reactions'}"
-)
-
-st.caption(
-    "When both terms are selected, results describe "
-    "reports mentioning both terms. Other products "
-    "and reactions from these reports remain included "
-    "in the rankings."
-)
-st.write(
-    f"**Unique reports:** {view.unique_reports:,}"
+    st.write(
+        f"**Product:** "
+        f"{selected_product or 'All products'}"
     )
 
-st.write(
-    "Use the Monthly Trends tab to explore "
-    "changes over time and the Rankings tab "
-    "to explore commonly reported terms."
+    st.write(
+        f"**Reaction:** "
+        f"{selected_reaction or 'All reactions'}"
     )
+
+    st.write(
+        f"**Unique reports:** {view.unique_reports:,}"
+    )
+
+    st.caption(
+        "When a product and reaction are selected, "
+        "the dashboard includes reports mentioning both. "
+        "Other co-reported products and reactions may "
+        "appear in the rankings. Co-reporting does "
+        "not establish causation."
+    )
+
+    st.write(
+        "Explore the Monthly Trends and Rankings tabs "
+        "for more detailed reporting patterns."
+    )
+
+
 
 
 # --------------------------------------------------
