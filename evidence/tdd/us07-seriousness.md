@@ -21,8 +21,9 @@ The app was exercised with Streamlit AppTest and the three supplied CSVs.
 | February 2024, REMDANTRY and Drug ineffective | 1 | 7 | 3 | 0 | 10 |
 
 The sum of the three groups matched the existing trend in each displayed
-month. Selecting a product absent from February 2024 displayed the
-no-matching-reports warning and suppressed the result tables.
+month. With US-06 integrated, selecting a product absent from February 2024
+shows the no-matching-reports warning and zero monthly counts. The separate
+Product Cohort Comparison tab remains available.
 
 To reproduce in VS Code, install `requirements-dev.txt`, place the supplied
 CSVs under `data/raw/` with their standard filenames, then run
