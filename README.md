@@ -98,6 +98,14 @@ Reporting volumes describe submitted reports and should not
 be interpreted directly as adverse reaction incidence,
 causality, or medication safety risk.
 
+## Product Cohort Comparison
+
+The product cohort comparison enables safety analysts to compare reported reaction patterns across two selected products using a common initial receipt date range and independent cohort denominators.
+
+The functionality supports distinct report counts, reaction-level percentages, overlapping cohorts, empty-cohort handling and configurable Top-N reaction comparisons.
+
+For detailed analytical methodology, function specifications, acceptance criteria, testing and validation results, see the [Product Cohort Comparison Documentation](docs/us06_product_cohort_comparison.md).
+
 ## Project Structure
 The `canada_vigilance/` package contains the shared loader, validation, and
 processing code. Fixture tests are in `tests/`. The three prepared CSVs
