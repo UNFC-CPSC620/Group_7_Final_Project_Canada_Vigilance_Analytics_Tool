@@ -124,3 +124,30 @@ def build_dashboard_data(
         product_rankings=product_rankings,
         reaction_rankings=reaction_rankings,
     )
+
+
+def prepare_comparison_table(comparison, top_n=10):
+    """Select the most frequently mentioned reaction terms.
+
+    The sum of cohort counts is used only as a sorting
+    score because product cohorts may overlap.
+    """
+
+    _validate_top_n(top_n)
+
+    ranked = comparison.assign(
+        _display_score=(
+            comparison["cohort_a_count"]
+            + comparison["cohort_b_count"]
+        )
+    )
+
+    return (
+        ranked.sort_values(
+            ["_display_score", "PT_NAME_ENG"],
+            ascending=[False, True],
+        )
+        .head(top_n)
+        .drop(columns="_display_score")
+        .reset_index(drop=True)
+    )
