@@ -26,7 +26,7 @@ The functionality enables safety analysts to:
 | Display distinct report counts for each product cohort | `compare_product_cohorts()` and dashboard cohort metrics | Synthetic fixtures and real-data comparison | Passed |
 | Display distinct reports mentioning each reaction | Shared `rank_reactions()` function | Duplicate reaction records and reaction count tests | Passed |
 | Use each cohort's own denominator | `_calculate_percentage()` | Synthetic fixtures with different cohort sizes | Passed |
-| Return unavailable results for empty cohorts | NaN analytical output and N/A dashboard formatting | Automated empty-cohort tests and real-data analytical validation | Analytics passed; manual UI confirmation pending |
+| Return unavailable results for empty cohorts | NaN analytical output and N/A dashboard formatting | Automated empty-cohort tests, real-data analytical validation and manual dashboard verification | Passed |
 | Apply a common date range | Shared cohort selection function | Date boundary and reversed date range tests | Passed |
 | Explicitly display applicable filters | Active Comparison Filters section | Manual dashboard filter independence test | Passed |
 | Verify reports appearing in both cohorts | Set intersection of distinct report identifiers | Synthetic overlap fixture and real-data comparison | Passed |
@@ -87,7 +87,8 @@ Repeated cohort selection and percentage calculation logic was extracted into re
 | Change comparison Top-N | Change displayed terms without changing cohort denominators | Passed |
 | Select the same product for both cohorts | Identical counts and percentages, with complete cohort overlap | Passed |
 | Change the overview product filter | Product comparison remains independent of the overview filter | Passed |
-| Select an empty product cohort | Display zero cohort reports, unavailable percentages and an explanatory warning | Pending manual confirmation |
+| Select an empty product cohort | Display zero cohort reports, unavailable percentages and an explanatory warning | Passed |
+| Apply overview filters returning zero reports | Display an overview warning while keeping the independent product cohort comparison accessible and functional | Passed |
 
 ## 9. Key Technical Decisions
 
@@ -116,4 +117,62 @@ Repeated cohort selection and percentage calculation logic was extracted into re
 
 The analytical functionality, automated testing, refactoring and dashboard integration have been implemented and committed to the US-06 feature branch.
 
-Final delivery remains subject to completion of outstanding manual verification, documentation review, synchronization with the main branch, pull request submission and peer review.
+The US-06 implementation, automated testing, real-data validation and manual dashboard verification have been completed. Both scenarios identified during peer review have been successfully verified. Final delivery remains subject to reviewer approval, final regression testing and merging into the main branch.
+
+  ![alt text](us06_empty_cohort_verification.png.png) ![alt text](us06_empty_overview_accessibility.png.png)
+
+
+  ## Peer Review Feedback and Resolution
+
+Following peer review, two additional manual dashboard scenarios were verified using the prepared Canada Vigilance dataset.
+
+### Scenario 1: Empty Overview Results and Comparison Accessibility
+
+**Test configuration:**
+
+- Shared date window: January 1–2, 2024.
+- Overview product filter: SODIUM CHLORIDE.
+- Overview reaction filter: All reactions.
+- Comparison Product A: PREDNISONE.
+- Comparison Product B: SODIUM CHLORIDE.
+
+**Observed results:**
+
+- Overview unique reports: 0.
+- Drug association records: 0.
+- Reaction records: 0.
+- An appropriate empty overview warning was displayed.
+- The Product Cohort Comparison tab remained accessible and functional.
+- Cohort A contained 29 distinct reports despite the empty overview.
+- Cohort B contained zero reports.
+
+**Result: PASSED**
+
+The verification confirms that empty overview results do not prevent access to the independent product cohort comparison functionality.
+
+![Empty overview accessibility verification](us06_empty_overview_accessibility.png)
+
+### Scenario 2: Empty-Cohort Dashboard Verification
+
+Using the same shared date window and comparison products, the following results were observed:
+
+| Metric | Observed Result |
+|---|---:|
+| PREDNISONE distinct reports | 29 |
+| SODIUM CHLORIDE distinct reports | 0 |
+| Overlapping reports | 0 |
+| Available reaction terms | 138 |
+
+The dashboard displayed an explicit warning that Cohort B percentages were unavailable. All displayed Cohort B reaction counts were zero, while percentages were presented as N/A rather than misleading zero percentages.
+
+Cohort A percentages remained correctly calculated using its denominator of 29 distinct reports.
+
+**Result: PASSED**
+
+![Empty-cohort dashboard verification](us06_empty_cohort_verification.png)
+
+### Peer Review Resolution Summary
+
+Both manual dashboard verification scenarios passed. No additional analytical implementation changes were required to address the observed dashboard behaviour.git show origin/feature/us06-product-cohort-comparison:app.py | Select-String -Pattern "st.stop" -Context 8,8
+
+The verification confirms that the comparison remains accessible when overview filters return zero reports and correctly communicates unavailable percentages when a cohort denominator is zero.
