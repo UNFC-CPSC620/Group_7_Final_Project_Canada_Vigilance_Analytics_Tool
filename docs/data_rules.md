@@ -26,9 +26,9 @@ entry point returns the same object as `load_all_data(path)`.
 Missing or unreadable files, missing required columns, and input files with no
 data rows raise `DataError` with the filename. Each `ValidationCount` in
 `data.diagnostics` has a dataset, check, count, unit, and handling rule.
-Dashboard pages can display these results with
-`canada_vigilance.diagnostics.show_diagnostics(data.diagnostics)`. Pass the
-loader's original diagnostics even when the page filters the report table.
+The dashboard's **Data Quality** tab displays these results for the full
+prepared dataset. Date, product, and reaction filters change the analytical
+cohort. The diagnostic counts continue to describe the full input.
 
 ## Tables and fields
 
@@ -60,3 +60,41 @@ invalid initial receipt dates all had zero counts.
 | Missing gender | 7,295 | Distinct reports |
 | Missing product name | 2 | Source rows |
 | Missing reaction term | 17 | Source rows |
+
+## Product and reaction rankings
+
+Filter the validated child rows by the selected reports' `REPORT_ID` values
+before passing them to `rank_products` or `rank_reactions` from
+`canada_vigilance.analytics.rankings`. Run the two summaries independently.
+Each result contains its source label column and `report_count` (distinct
+report IDs per label).
+
+Leading and trailing whitespace is stripped. Missing and blank labels are
+omitted, and labels with different capitalization remain distinct. Counts
+sort from highest to lowest, with ties sorted by label.
+
+Use `create_ranking_chart` from `canada_vigilance.charts` with the result,
+its label column, a chart title and the selected `top_n`. The chart explains
+why category totals can exceed the number of unique reports and shows a message
+when no named terms are available.
+
+## Monthly trends by recorded seriousness
+
+The Monthly Trends tab uses the same selected reports for the overall trend
+and the seriousness breakdown. It uses `DATINTRECEIVED` for the calendar month
+and `SERIOUSNESS_ENG` for the report classification. The shared loader retains
+one version per report, and the cohort selector passes each selected report ID
+once.
+
+| Recorded classification | Output group |
+| --- | --- |
+| Serious | Serious |
+| Not Serious | Not Serious |
+| Blank, missing or unrecognized | Unknown |
+
+Recognized labels are matched after trimming surrounding whitespace and
+ignoring capitalization. Individual seriousness indicators are not used
+to infer the classification. Each selected month shows all three groups,
+including zero counts. Their sum equals the baseline monthly distinct-report
+count. A date or cohort selection with no matches shows the dashboard's
+existing empty-results message.

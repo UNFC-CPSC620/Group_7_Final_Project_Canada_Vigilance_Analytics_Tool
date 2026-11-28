@@ -1,37 +1,56 @@
+from datetime import date
 from pathlib import Path
 
+import pandas as pd
+import pytest
+import streamlit as st
 from streamlit.testing.v1 import AppTest
 
-from canada_vigilance.data_loader import load_all_data
+from canada_vigilance import data_loader
 from test_data_loader import write_inputs
 
 
 APP = Path(__file__).resolve().parents[1] / "app.py"
 
 
-def test_us08_panel_matches_dataset_wide_loader_results(tmp_path, monkeypatch):
-    write_inputs(tmp_path, dirty=True)
-    monkeypatch.setenv("CANADA_VIGILANCE_DATA", str(tmp_path))
-    app = AppTest.from_file(str(APP), default_timeout=30).run()
+@pytest.fixture
+def dashboard(tmp_path, monkeypatch):
+    def run(dirty):
+        write_inputs(tmp_path, dirty=dirty)
+        data = data_loader.load_all_data(tmp_path)
+        monkeypatch.setattr(data_loader, "load_all_data", lambda: data)
+        st.cache_data.clear()
+        return AppTest.from_file(str(APP), default_timeout=45).run(), data
+
+    return run
+
+
+def test_us08_panel_matches_dataset_wide_loader_results(dashboard):
+    app, data = dashboard(dirty=True)
     assert not app.exception
-    assert app.metric[0].value == "3"
-    assert "Dataset-wide" in app.expander[0].label
-    assert "before dashboard filters" in app.caption[0].value
-    table = app.dataframe[0].value
-    expected = load_all_data(tmp_path).diagnostics
+    tab = next(tab for tab in app.tabs if tab.label == "Data Quality")
+    assert "Dataset-wide" in tab.expander[0].label
+    assert "before dashboard filters" in tab.caption[0].value
+    table = tab.dataframe[0].value
     assert table.to_dict("records") == [
         {"Dataset": item.dataset, "Check": item.check, "Count": item.count,
          "Unit": item.unit, "Treatment": item.treatment}
-        for item in expected
+        for item in data.diagnostics
     ]
     assert set(table["Unit"]) == {"Source rows", "Distinct reports"}
     assert table["Count"].gt(0).any()
 
-
-def test_us08_clean_data_shows_zero_flags(tmp_path, monkeypatch):
-    write_inputs(tmp_path)
-    monkeypatch.setenv("CANADA_VIGILANCE_DATA", str(tmp_path))
-    app = AppTest.from_file(str(APP), default_timeout=30).run()
+    app.sidebar.date_input[0].set_value((date(2025, 4, 7), date(2025, 4, 7)))
+    app.sidebar.selectbox[0].set_value("Example A").run()
     assert not app.exception
-    assert app.success[0].value == "All validation flags are zero."
-    assert app.dataframe[0].value["Count"].eq(0).all()
+    assert any("No reports match the overview filters" in item.value for item in app.warning)
+    filtered_tab = next(tab for tab in app.tabs if tab.label == "Data Quality")
+    pd.testing.assert_frame_equal(filtered_tab.dataframe[0].value, table)
+
+
+def test_us08_clean_data_shows_zero_flags(dashboard):
+    app, _ = dashboard(dirty=False)
+    assert not app.exception
+    tab = next(tab for tab in app.tabs if tab.label == "Data Quality")
+    assert tab.success[0].value == "All validation flags are zero."
+    assert tab.dataframe[0].value["Count"].eq(0).all()
