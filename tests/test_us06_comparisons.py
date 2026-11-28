@@ -216,3 +216,107 @@ def test_us06_selected_products_are_preserved(sample_data):
 
     assert result.product_a == "Drug A"
     assert result.product_b == "Drug B"
+
+
+
+# Test 9: Empty first cohort
+def test_us06_empty_first_cohort(sample_data):
+    """An empty first cohort has unavailable percentages."""
+
+    result = compare(
+        sample_data,
+        product_a="Drug C",
+        product_b="Drug B",
+    )
+
+    assert result.cohort_a_count == 0
+    assert result.cohort_b_count == 2
+    assert result.overlap_count == 0
+
+    assert not result.comparison.empty
+
+    assert (
+        result.comparison["cohort_a_count"] == 0
+    ).all()
+
+    assert result.comparison[
+        "cohort_a_percentage"
+    ].isna().all()
+
+    assert result.comparison[
+        "cohort_b_percentage"
+    ].notna().all()
+
+
+# Test 10: Preserve original datasets
+def test_us06_preserves_input_data(sample_data):
+    """Comparison must not modify the input datasets."""
+
+    reports, drugs, reactions = sample_data
+
+    original_reports = reports.copy(deep=True)
+    original_drugs = drugs.copy(deep=True)
+    original_reactions = reactions.copy(deep=True)
+
+    compare(sample_data)
+
+    pd.testing.assert_frame_equal(
+        reports, original_reports
+    )
+
+    pd.testing.assert_frame_equal(
+        drugs, original_drugs
+    )
+
+    pd.testing.assert_frame_equal(
+        reactions, original_reactions
+    )
+
+
+# Test 11: Consistent output columns
+@pytest.mark.parametrize(
+    "product_a, product_b",
+    [
+        ("Drug A", "Drug B"),
+        ("Drug A", "Drug C"),
+        ("Drug C", "Drug D"),
+    ],
+)
+def test_us06_consistent_output_columns(
+    sample_data, product_a, product_b
+):
+    """Output columns remain consistent for all cohorts."""
+
+    result = compare(
+        sample_data,
+        product_a=product_a,
+        product_b=product_b,
+    )
+
+    expected_columns = [
+        "PT_NAME_ENG",
+        "cohort_a_count",
+        "cohort_a_percentage",
+        "cohort_b_count",
+        "cohort_b_percentage",
+    ]
+
+    assert list(result.comparison.columns) == expected_columns
+
+
+# Test 12: Invalid date range
+def test_us06_rejects_reversed_date_range(sample_data):
+    """The start date cannot be after the end date."""
+
+    reports, drugs, reactions = sample_data
+
+    with pytest.raises(ValueError):
+        compare_product_cohorts(
+            reports=reports,
+            drugs=drugs,
+            reactions=reactions,
+            start_date=date(2024, 2, 29),
+            end_date=date(2024, 1, 1),
+            product_a="Drug A",
+            product_b="Drug B",
+        )
