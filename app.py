@@ -1,6 +1,7 @@
 
 """Canada Vigilance Adverse Reaction Analytics Dashboard."""
 
+import pandas as pd
 import streamlit as st
 
 from canada_vigilance.data_loader import (
@@ -10,6 +11,11 @@ from canada_vigilance.data_loader import (
 
 from canada_vigilance.dashboard import (
     build_dashboard_data,
+    prepare_comparison_table,
+)
+
+from canada_vigilance.analytics.comparisons import (
+    compare_product_cohorts,
 )
 
 from canada_vigilance.charts import (
@@ -242,11 +248,11 @@ st.caption(
 
 if view.unique_reports == 0:
     st.warning(
-        "No reports match the selected filters. "
+        "No reports match the overview filters. "
         "Try changing the date range or clearing "
-        "a product or reaction filter."
+        "a product or reaction filter. "
+        "Product cohort comparison remains available."
     )
-    st.stop()
 
 
 
@@ -254,10 +260,16 @@ if view.unique_reports == 0:
 # 9. DASHBOARD NAVIGATION
 # --------------------------------------------------
 
-overview_tab, trends_tab, rankings_tab = st.tabs([
+(
+    overview_tab,
+    trends_tab,
+    rankings_tab,
+    comparison_tab,
+) = st.tabs([
     "Overview",
     "Monthly Trends",
     "Product & Reaction Rankings",
+    "Product Cohort Comparison",
 ])
 
 
@@ -313,8 +325,6 @@ with overview_tab:
     )
 
 
-
-
 # --------------------------------------------------
 # 11. MONTHLY TRENDS TAB
 # --------------------------------------------------
@@ -342,7 +352,7 @@ with trends_tab:
         st.dataframe(
             view.monthly,
             hide_index=True,
-            use_container_width=True,
+            width="stretch",
         )
 
 
@@ -411,6 +421,284 @@ with rankings_tab:
                 hide_index=True,
                 width="stretch",
             )
+
+
+# --------------------------------------------------
+# US-06: PRODUCT COHORT COMPARISON
+# --------------------------------------------------
+
+with comparison_tab:
+
+    st.subheader("Compare Product Cohorts")
+
+    st.write(
+        "Compare reported reaction patterns across "
+        "two selected product cohorts."
+    )
+
+    st.caption(
+        "Each reaction percentage uses the distinct "
+        "report count of its own product cohort "
+        "as the denominator."
+    )
+
+    if not product_names:
+
+        st.warning(
+            "No named products are available "
+            "for comparison."
+        )
+
+    else:
+
+        # Default product selections
+        default_a = (
+            product_names.index("PREDNISONE")
+            if "PREDNISONE" in product_names
+            else 0
+        )
+
+        default_b = (
+            product_names.index("METHOTREXATE")
+            if "METHOTREXATE" in product_names
+            else min(1, len(product_names) - 1)
+        )
+
+        # Independent product selection controls
+        product_col_a, product_col_b = st.columns(2)
+
+        with product_col_a:
+
+            product_a = st.selectbox(
+                "Product A",
+                options=product_names,
+                index=default_a,
+                key="us06_product_a",
+            )
+
+        with product_col_b:
+
+            product_b = st.selectbox(
+                "Product B",
+                options=product_names,
+                index=default_b,
+                key="us06_product_b",
+            )
+
+        comparison_top_n = st.slider(
+            "Number of reaction terms to display",
+            min_value=1,
+            max_value=20,
+            value=10,
+            step=1,
+            key="us06_top_n",
+        )
+
+        # Explicit comparison filter information
+        st.markdown("### Active Comparison Filters")
+
+        st.write(
+            f"**Common date range:** "
+            f"{start_date:%B %d, %Y} to "
+            f"{end_date:%B %d, %Y}"
+        )
+
+        st.write(f"**Product A:** {product_a}")
+        st.write(f"**Product B:** {product_b}")
+
+        st.caption(
+            "The sidebar product, reaction and Top-N "
+            "controls do not apply to this comparison. "
+            "The comparison uses the common date range "
+            "and its own product selections. "
+            "The comparison Top-N control limits "
+            "displayed terms only."
+        )
+
+        if product_a == product_b:
+
+            st.info(
+                "The same product is selected in both "
+                "cohorts. Their results will be identical."
+            )
+
+        # Run the tested comparison analytics
+        comparison_result = compare_product_cohorts(
+            reports=reports,
+            drugs=drugs,
+            reactions=reactions,
+            start_date=start_date,
+            end_date=end_date,
+            product_a=product_a,
+            product_b=product_b,
+        )
+
+        # Display distinct cohort report counts
+        st.markdown("### Cohort Summary")
+
+        metric_a, metric_b, metric_overlap = (
+            st.columns(3)
+        )
+
+        with metric_a:
+
+            st.metric(
+                "Cohort A: Distinct Reports",
+                f"{comparison_result.cohort_a_count:,}",
+            )
+
+            st.caption(product_a)
+
+        with metric_b:
+
+            st.metric(
+                "Cohort B: Distinct Reports",
+                f"{comparison_result.cohort_b_count:,}",
+            )
+
+            st.caption(product_b)
+
+        with metric_overlap:
+
+            st.metric(
+                "Overlapping Reports",
+                f"{comparison_result.overlap_count:,}",
+            )
+
+        st.caption(
+            "Product cohorts can overlap because a "
+            "single report may mention both products."
+        )
+
+        # Empty cohort handling
+        if comparison_result.cohort_a_count == 0:
+
+            st.warning(
+                f"No reports were found for {product_a} "
+                "within the selected date range. "
+                "Cohort A percentages are unavailable."
+            )
+
+        if comparison_result.cohort_b_count == 0:
+
+            st.warning(
+                f"No reports were found for {product_b} "
+                "within the selected date range. "
+                "Cohort B percentages are unavailable."
+            )
+
+        # Prepare the Top-N comparison table
+        comparison_table = prepare_comparison_table(
+            comparison_result.comparison,
+            top_n=comparison_top_n,
+        )
+
+        st.markdown("### Reaction Comparison")
+
+        if comparison_table.empty:
+
+            st.info(
+                "No reaction terms are available "
+                "for the selected cohorts."
+            )
+
+        else:
+
+            display_table = comparison_table.copy()
+
+            # Format percentages for display only
+            for column in [
+                "cohort_a_percentage",
+                "cohort_b_percentage",
+            ]:
+
+                display_table[column] = (
+                    display_table[column].map(
+                        lambda value: (
+                            "N/A"
+                            if pd.isna(value)
+                            else f"{value:.2f}%"
+                        )
+                    )
+                )
+
+            display_table = display_table.rename(
+                columns={
+                    "PT_NAME_ENG": "Reaction Term",
+                    "cohort_a_count": "Cohort A Reports",
+                    "cohort_a_percentage": "Cohort A %",
+                    "cohort_b_count": "Cohort B Reports",
+                    "cohort_b_percentage": "Cohort B %",
+                }
+            )
+
+            st.caption(
+                f"Displaying {len(display_table)} of "
+                f"{len(comparison_result.comparison):,} "
+                "available reaction terms."
+            )
+
+            st.caption(
+                "Terms are prioritized by the sum of "
+                "their two cohort report counts. "
+                "This sorting score is not a combined "
+                "distinct report count."
+            )
+
+            st.dataframe(
+                display_table,
+                hide_index=True,
+                width="stretch",
+            )
+
+            with st.expander(
+                "View All Reaction Comparison Data"
+            ):
+
+                full_display_table = (
+                    comparison_result.comparison.copy()
+                )
+
+                for column in [
+                    "cohort_a_percentage",
+                    "cohort_b_percentage",
+                ]:
+
+                    full_display_table[column] = (
+                        full_display_table[column].map(
+                            lambda value: (
+                                "N/A"
+                                if pd.isna(value)
+                                else f"{value:.2f}%"
+                            )
+                        )
+                    )
+
+                full_display_table = full_display_table.rename(
+                    columns={
+                        "PT_NAME_ENG": "Reaction Term",
+                        "cohort_a_count": "Cohort A Reports",
+                        "cohort_a_percentage": "Cohort A %",
+                        "cohort_b_count": "Cohort B Reports",
+                        "cohort_b_percentage": "Cohort B %",
+                    }
+                )
+
+                st.dataframe(
+                    full_display_table,
+                    hide_index=True,
+                    width="stretch",
+                )
+
+        # Analytical interpretation disclaimer
+        st.info(
+            "Product cohorts may overlap. Percentages "
+            "represent shares of submitted reports "
+            "within each cohort, not adverse reaction "
+            "incidence, probability, relative risk "
+            "or evidence of drug causation. "
+            "A report may mention multiple reactions."
+        )
 
 
 # --------------------------------------------------
