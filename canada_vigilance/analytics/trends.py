@@ -124,3 +124,20 @@ def monthly_report_summary(
     )
 
     return summary
+
+
+def monthly_seriousness_summary(reports, start_date, end_date):
+    """Count each prepared cohort report in its recorded seriousness group."""
+    labels = reports.reindex(columns=["SERIOUSNESS_ENG"])["SERIOUSNESS_ENG"]
+    seriousness = (
+        labels.astype("string").str.strip().str.casefold()
+        .map({"serious": "Serious", "not serious": "Not Serious"})
+        .fillna("Unknown")
+    )
+    counts = {
+        group: monthly_report_summary(
+            reports.loc[seriousness.eq(group)], start_date, end_date
+        ).set_index("month")["unique_reports"]
+        for group in ("Serious", "Not Serious", "Unknown")
+    }
+    return pd.DataFrame(counts).reset_index()

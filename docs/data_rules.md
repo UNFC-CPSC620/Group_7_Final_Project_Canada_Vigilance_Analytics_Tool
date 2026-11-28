@@ -74,3 +74,24 @@ Use `create_ranking_chart` from `canada_vigilance.charts` with the result,
 its label column, a chart title and the selected `top_n`. The chart explains
 why category totals can exceed the number of unique reports and shows a message
 when no named terms are available.
+
+## Monthly trends by recorded seriousness
+
+The Monthly Trends tab uses the same selected reports for the overall trend
+and the seriousness breakdown. It uses `DATINTRECEIVED` for the calendar month
+and `SERIOUSNESS_ENG` for the report classification. The shared loader retains
+one version per report, and the cohort selector passes each selected report ID
+once.
+
+| Recorded classification | Output group |
+| --- | --- |
+| Serious | Serious |
+| Not Serious | Not Serious |
+| Blank, missing or unrecognized | Unknown |
+
+Recognized labels are matched after trimming surrounding whitespace and
+ignoring capitalization. Individual seriousness indicators are not used
+to infer the classification. Each selected month shows all three groups,
+including zero counts. Their sum equals the baseline monthly distinct-report
+count. A date or cohort selection with no matches shows the dashboard's
+existing empty-results message.
