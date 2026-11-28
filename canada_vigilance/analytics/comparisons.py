@@ -23,6 +23,52 @@ class ProductComparison:
     comparison: pd.DataFrame
 
 
+def _get_cohort_reactions(
+    reports,
+    drugs,
+    reactions,
+    start_date,
+    end_date,
+    product,
+):
+    """Return distinct cohort IDs and reaction report counts."""
+
+    cohort = select_report_cohort(
+        reports=reports,
+        drugs=drugs,
+        reactions=reactions,
+        start_date=start_date,
+        end_date=end_date,
+        product=product,
+    )
+
+    report_ids = set(cohort["REPORT_ID"].dropna())
+
+    cohort_reactions = reactions.loc[
+        reactions["REPORT_ID"].isin(report_ids)
+    ].copy()
+
+    rankings = rank_reactions(cohort_reactions)
+
+    return report_ids, rankings
+
+
+def _calculate_percentage(reaction_counts, cohort_count):
+    """Calculate report shares using the cohort denominator.
+
+    Empty cohorts return unavailable percentages.
+    """
+
+    if cohort_count == 0:
+        return pd.Series(
+            float("nan"),
+            index=reaction_counts.index,
+            dtype=float,
+        )
+
+    return reaction_counts / cohort_count * 100
+
+
 def compare_product_cohorts(
     reports,
     drugs,
@@ -43,90 +89,74 @@ def compare_product_cohorts(
     Empty cohorts have unavailable percentages.
     """
 
-    # 1. Select the first product cohort
-    cohort_a = select_report_cohort(
-        reports=reports,
-        drugs=drugs,
-        reactions=reactions,
-        start_date=start_date,
-        end_date=end_date,
-        product=product_a,
+    # Select cohorts and obtain reaction rankings
+    ids_a, rankings_a = _get_cohort_reactions(
+        reports,
+        drugs,
+        reactions,
+        start_date,
+        end_date,
+        product_a,
     )
 
-    # 2. Select the second product cohort
-    cohort_b = select_report_cohort(
-        reports=reports,
-        drugs=drugs,
-        reactions=reactions,
-        start_date=start_date,
-        end_date=end_date,
-        product=product_b,
+    ids_b, rankings_b = _get_cohort_reactions(
+        reports,
+        drugs,
+        reactions,
+        start_date,
+        end_date,
+        product_b,
     )
 
-    # 3. Identify distinct report IDs
-    ids_a = set(cohort_a["REPORT_ID"].dropna())
-    ids_b = set(cohort_b["REPORT_ID"].dropna())
-
+    # Calculate distinct cohort sizes and overlap
     count_a = len(ids_a)
     count_b = len(ids_b)
-
-    # 4. Calculate overlapping reports
     overlap_count = len(ids_a.intersection(ids_b))
 
-    # 5. Select reactions associated with each cohort
-    reactions_a = reactions.loc[
-        reactions["REPORT_ID"].isin(ids_a)
-    ].copy()
-
-    reactions_b = reactions.loc[
-        reactions["REPORT_ID"].isin(ids_b)
-    ].copy()
-
-    # 6. Count distinct reports per reaction
-    rankings_a = rank_reactions(reactions_a).rename(
+    # Rename reaction count columns
+    rankings_a = rankings_a.rename(
         columns={"report_count": "cohort_a_count"}
     )
 
-    rankings_b = rank_reactions(reactions_b).rename(
+    rankings_b = rankings_b.rename(
         columns={"report_count": "cohort_b_count"}
     )
 
-    # 7. Combine reaction terms from both cohorts
+    # Retain reaction terms from either cohort
     comparison = rankings_a.merge(
         rankings_b,
         on="PT_NAME_ENG",
         how="outer",
     )
 
-    # 8. Replace missing reaction counts with zero
-    comparison["cohort_a_count"] = (
-        comparison["cohort_a_count"]
+    # Replace missing reaction counts with zero
+    count_columns = [
+        "cohort_a_count",
+        "cohort_b_count",
+    ]
+
+    comparison[count_columns] = (
+        comparison[count_columns]
         .fillna(0)
         .astype(int)
     )
 
-    comparison["cohort_b_count"] = (
-        comparison["cohort_b_count"]
-        .fillna(0)
-        .astype(int)
+    # Calculate percentages independently
+    comparison["cohort_a_percentage"] = (
+        _calculate_percentage(
+            comparison["cohort_a_count"],
+            count_a,
+        )
     )
 
-    # 9. Calculate percentages using separate denominators
-    if count_a > 0:
-        comparison["cohort_a_percentage"] = (
-            comparison["cohort_a_count"] / count_a * 100
+    comparison["cohort_b_percentage"] = (
+        _calculate_percentage(
+            comparison["cohort_b_count"],
+            count_b,
         )
-    else:
-        comparison["cohort_a_percentage"] = float("nan")
+    )
 
-    if count_b > 0:
-        comparison["cohort_b_percentage"] = (
-            comparison["cohort_b_count"] / count_b * 100
-        )
-    else:
-        comparison["cohort_b_percentage"] = float("nan")
-
-    # 10. Arrange columns consistently
+    # Maintain a consistent output structure
     comparison = comparison[
         [
             "PT_NAME_ENG",
@@ -137,12 +167,10 @@ def compare_product_cohorts(
         ]
     ]
 
-    # 11. Sort reaction terms alphabetically
     comparison = comparison.sort_values(
         "PT_NAME_ENG"
     ).reset_index(drop=True)
 
-    # 12. Return the comparison results
     return ProductComparison(
         product_a=product_a,
         product_b=product_b,
