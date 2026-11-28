@@ -124,3 +124,11 @@ def build_dashboard_data(
         product_rankings=product_rankings,
         reaction_rankings=reaction_rankings,
     )
+
+
+def prepare_comparison_table(comparison, top_n=10):
+    """Prepare product comparison results for dashboard display."""
+
+    raise NotImplementedError(
+        "US-06 dashboard preparation is not implemented"
+    )
