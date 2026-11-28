@@ -2,6 +2,7 @@
 """Canada Vigilance Adverse Reaction Analytics Dashboard."""
 
 import pandas as pd
+import plotly.express as px
 import streamlit as st
 
 from canada_vigilance.data_loader import (
@@ -354,6 +355,28 @@ with trends_tab:
             hide_index=True,
             width="stretch",
         )
+
+
+    st.subheader("Monthly Reporting Trends by Seriousness")
+    st.caption(
+        "Counts use the recorded report classification. Unknown includes missing "
+        "or unrecognized classifications."
+    )
+    seriousness_chart = px.line(
+        view.monthly_seriousness,
+        x="month",
+        y=["Serious", "Not Serious", "Unknown"],
+        markers=True,
+        labels={
+            "month": "Month of initial receipt",
+            "value": "Unique reports",
+            "variable": "Recorded seriousness",
+        },
+    )
+    st.plotly_chart(seriousness_chart, width="stretch")
+
+    with st.expander("View Monthly Counts by Seriousness"):
+        st.dataframe(view.monthly_seriousness, hide_index=True, width="stretch")
 
 
 # --------------------------------------------------

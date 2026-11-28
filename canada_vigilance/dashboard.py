@@ -11,6 +11,7 @@ from canada_vigilance.cohorts import (
 
 from canada_vigilance.analytics.trends import (
     monthly_report_summary,
+    monthly_seriousness_summary,
 )
 
 from canada_vigilance.analytics.rankings import (
@@ -29,6 +30,7 @@ class DashboardData:
     monthly: pd.DataFrame
     product_rankings: pd.DataFrame
     reaction_rankings: pd.DataFrame
+    monthly_seriousness: pd.DataFrame
 
 
 def _validate_top_n(top_n):
@@ -123,6 +125,9 @@ def build_dashboard_data(
         monthly=monthly,
         product_rankings=product_rankings,
         reaction_rankings=reaction_rankings,
+        monthly_seriousness=monthly_seriousness_summary(
+            selected_reports, start_date, end_date
+        ),
     )
 
 
