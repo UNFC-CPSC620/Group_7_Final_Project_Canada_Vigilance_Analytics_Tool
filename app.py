@@ -87,6 +87,7 @@ if valid_dates.empty:
     st.error(
         "No valid initial receipt dates are available."
     )
+    show_diagnostics(data.diagnostics)
     st.stop()
 
 min_date = valid_dates.min().date()

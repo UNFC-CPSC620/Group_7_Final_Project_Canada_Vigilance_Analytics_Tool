@@ -15,8 +15,13 @@ APP = Path(__file__).resolve().parents[1] / "app.py"
 
 @pytest.fixture
 def dashboard(tmp_path, monkeypatch):
-    def run(dirty):
+    def run(dirty, *, invalid_dates=False):
         write_inputs(tmp_path, dirty=dirty)
+        if invalid_dates:
+            reports_path = tmp_path / "reports.csv"
+            reports = pd.read_csv(reports_path, dtype="string")
+            reports["DATINTRECEIVED"] = "invalid-date"
+            reports.to_csv(reports_path, index=False)
         data = data_loader.load_all_data(tmp_path)
         monkeypatch.setattr(data_loader, "load_all_data", lambda: data)
         st.cache_data.clear()
@@ -54,3 +59,15 @@ def test_us08_clean_data_shows_zero_flags(dashboard):
     tab = next(tab for tab in app.tabs if tab.label == "Data Quality")
     assert tab.success[0].value == "All validation flags are zero."
     assert tab.dataframe[0].value["Count"].eq(0).all()
+
+
+def test_us08_shows_diagnostics_when_all_receipt_dates_are_invalid(dashboard):
+    app, _ = dashboard(dirty=False, invalid_dates=True)
+    assert not app.exception
+    assert [item.value for item in app.error] == [
+        "No valid initial receipt dates are available."
+    ]
+    assert app.dataframe
+    table = app.dataframe[0].value
+    invalid_dates = table.loc[table["Check"].eq("Invalid received date")]
+    assert invalid_dates[["Count", "Unit"]].values.tolist() == [[2, "Distinct reports"]]
