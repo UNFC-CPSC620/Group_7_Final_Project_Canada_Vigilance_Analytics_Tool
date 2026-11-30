@@ -22,6 +22,7 @@ from canada_vigilance.analytics.comparisons import (
 from canada_vigilance.charts import (
     create_ranking_chart,
 )
+from canada_vigilance.diagnostics import show_diagnostics
 
 from canada_vigilance.analytics.monthly_changes import (
     compare_reaction_months,
@@ -93,6 +94,7 @@ if valid_dates.empty:
     st.error(
         "No valid initial receipt dates are available."
     )
+    show_diagnostics(data.diagnostics)
     st.stop()
 
 min_date = valid_dates.min().date()
@@ -932,7 +934,15 @@ with drilldown_tab:
 
 
 # --------------------------------------------------
-# 13. FOOTER
+# 13. DATA QUALITY TAB
+# --------------------------------------------------
+
+with diagnostics_tab:
+    show_diagnostics(data.diagnostics)
+
+
+# --------------------------------------------------
+# 14. FOOTER
 # --------------------------------------------------
 
 st.divider()
