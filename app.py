@@ -22,6 +22,7 @@ from canada_vigilance.analytics.comparisons import (
 from canada_vigilance.charts import (
     create_ranking_chart,
 )
+from canada_vigilance.diagnostics import show_diagnostics
 
 
 # --------------------------------------------------
@@ -86,6 +87,7 @@ if valid_dates.empty:
     st.error(
         "No valid initial receipt dates are available."
     )
+    show_diagnostics(data.diagnostics)
     st.stop()
 
 min_date = valid_dates.min().date()
@@ -266,11 +268,13 @@ if view.unique_reports == 0:
     trends_tab,
     rankings_tab,
     comparison_tab,
+    diagnostics_tab,
 ) = st.tabs([
     "Overview",
     "Monthly Trends",
     "Product & Reaction Rankings",
     "Product Cohort Comparison",
+    "Data Quality",
 ])
 
 
@@ -725,7 +729,15 @@ with comparison_tab:
 
 
 # --------------------------------------------------
-# 13. FOOTER
+# 13. DATA QUALITY TAB
+# --------------------------------------------------
+
+with diagnostics_tab:
+    show_diagnostics(data.diagnostics)
+
+
+# --------------------------------------------------
+# 14. FOOTER
 # --------------------------------------------------
 
 st.divider()

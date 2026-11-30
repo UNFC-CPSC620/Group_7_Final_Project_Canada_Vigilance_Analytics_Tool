@@ -26,6 +26,9 @@ entry point returns the same object as `load_all_data(path)`.
 Missing or unreadable files, missing required columns, and input files with no
 data rows raise `DataError` with the filename. Each `ValidationCount` in
 `data.diagnostics` has a dataset, check, count, unit, and handling rule.
+The dashboard's **Data Quality** tab displays these results for the full
+prepared dataset. Date, product, and reaction filters change the analytical
+cohort. The diagnostic counts continue to describe the full input.
 
 ## Tables and fields
 
