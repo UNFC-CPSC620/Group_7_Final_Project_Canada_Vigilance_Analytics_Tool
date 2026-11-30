@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -15,7 +16,7 @@ APP = Path(__file__).resolve().parents[1] / "app.py"
 
 @pytest.fixture
 def dashboard(tmp_path, monkeypatch):
-    def run(dirty, *, invalid_dates=False):
+    def run(dirty, *, invalid_dates=False, empty_diagnostics=False):
         write_inputs(tmp_path, dirty=dirty)
         if invalid_dates:
             reports_path = tmp_path / "reports.csv"
@@ -23,6 +24,8 @@ def dashboard(tmp_path, monkeypatch):
             reports["DATINTRECEIVED"] = "invalid-date"
             reports.to_csv(reports_path, index=False)
         data = data_loader.load_all_data(tmp_path)
+        if empty_diagnostics:
+            data = replace(data, diagnostics=())
         monkeypatch.setattr(data_loader, "load_all_data", lambda: data)
         st.cache_data.clear()
         return AppTest.from_file(str(APP), default_timeout=45).run(), data
@@ -59,6 +62,30 @@ def test_us08_clean_data_shows_zero_flags(dashboard):
     tab = next(tab for tab in app.tabs if tab.label == "Data Quality")
     assert tab.success[0].value == "All validation flags are zero."
     assert tab.dataframe[0].value["Count"].eq(0).all()
+
+
+def test_us08_empty_diagnostics_show_an_information_message(dashboard):
+    app, _ = dashboard(dirty=False, empty_diagnostics=True)
+    assert not app.exception
+    tab = next(tab for tab in app.tabs if tab.label == "Data Quality")
+    assert tab.info[0].value == "No diagnostic results are available for this dataset."
+    assert not tab.dataframe
+    assert not tab.success
+
+
+def test_us08_reaction_filter_does_not_change_diagnostics(dashboard):
+    app, _ = dashboard(dirty=True)
+    assert not app.exception
+    assert next(metric.value for metric in app.metric if metric.label == "Unique Reports") == "2"
+    tab = next(tab for tab in app.tabs if tab.label == "Data Quality")
+    expected = tab.dataframe[0].value
+
+    reaction = next(widget for widget in app.sidebar.selectbox if widget.label == "Reported Reaction")
+    reaction.set_value("Other symptom").run()
+    assert not app.exception
+    assert next(metric.value for metric in app.metric if metric.label == "Unique Reports") == "1"
+    filtered_tab = next(tab for tab in app.tabs if tab.label == "Data Quality")
+    pd.testing.assert_frame_equal(filtered_tab.dataframe[0].value, expected)
 
 
 def test_us08_shows_diagnostics_when_all_receipt_dates_are_invalid(dashboard):

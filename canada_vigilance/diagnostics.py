@@ -11,6 +11,9 @@ from canada_vigilance.validation import ValidationCount
 def show_diagnostics(diagnostics: Sequence[ValidationCount]) -> None:
     """Display dataset-wide validation counts for a loaded dataset."""
     with st.expander("Dataset-wide data-quality diagnostics", expanded=True):
+        if not diagnostics:
+            st.info("No diagnostic results are available for this dataset.")
+            return
         st.caption(
             "These counts cover the three prepared input files before dashboard filters. "
             "A retained report can be flagged by more than one rule."
@@ -25,6 +28,6 @@ def show_diagnostics(diagnostics: Sequence[ValidationCount]) -> None:
             }
             for item in diagnostics
         ]
-        if diagnostics and all(item.count == 0 for item in diagnostics):
+        if all(item.count == 0 for item in diagnostics):
             st.success("All validation flags are zero.")
         st.dataframe(pd.DataFrame(rows), hide_index=True)
