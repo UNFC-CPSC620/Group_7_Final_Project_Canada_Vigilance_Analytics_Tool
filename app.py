@@ -24,6 +24,13 @@ from canada_vigilance.charts import (
 )
 from canada_vigilance.diagnostics import show_diagnostics
 
+from canada_vigilance.analytics.monthly_changes import (
+    compare_reaction_months,
+)
+
+from canada_vigilance.cohorts import (
+    select_report_cohort,
+)
 
 # --------------------------------------------------
 # 1. PAGE CONFIGURATION
@@ -268,12 +275,14 @@ if view.unique_reports == 0:
     trends_tab,
     rankings_tab,
     comparison_tab,
+    drilldown_tab,
     diagnostics_tab,
 ) = st.tabs([
     "Overview",
     "Monthly Trends",
     "Product & Reaction Rankings",
     "Product Cohort Comparison",
+    "Monthly Change Drilldown",
     "Data Quality",
 ])
 
@@ -726,6 +735,229 @@ with comparison_tab:
             "or evidence of drug causation. "
             "A report may mention multiple reactions."
         )
+
+
+# --------------------------------------------------
+# US-09: MONTHLY CHANGE DRILLDOWN
+# --------------------------------------------------
+
+with drilldown_tab:
+
+    st.subheader("Monthly Change Drilldown")
+
+    st.write(
+        "Compare reaction reporting patterns between "
+        "two selected months within the same filtered "
+        "report population."
+    )
+
+    st.caption(
+        "Counts represent distinct reports mentioning "
+        "each reaction. Changes do not establish "
+        "adverse-reaction incidence or causality."
+    )
+
+    # 1. Build months from the selected date window
+    available_months = pd.period_range(
+        start=pd.Timestamp(start_date).to_period("M"),
+        end=pd.Timestamp(end_date).to_period("M"),
+        freq="M",
+    )
+
+    month_options = [
+        str(month) for month in available_months
+    ]
+
+    if len(month_options) < 2:
+        st.info(
+            "Select a date range covering at least "
+            "two calendar months to compare changes."
+        )
+
+    else:
+        # 2. Allow users to choose two months
+        month_col_a, month_col_b = st.columns(2)
+
+        with month_col_a:
+            month_a = st.selectbox(
+                "Month A (Baseline)",
+                options=month_options,
+                index=0,
+                key="us09_month_a",
+            )
+
+        with month_col_b:
+            month_b = st.selectbox(
+                "Month B (Comparison)",
+                options=month_options,
+                index=len(month_options) - 1,
+                key="us09_month_b",
+            )
+
+        # 3. Allow users to choose display size
+        change_top_n = st.slider(
+            "Number of reaction terms to display",
+            min_value=1,
+            max_value=20,
+            value=10,
+            step=1,
+            key="us09_top_n",
+        )
+
+        # 4. Show the active filter context
+        st.markdown("### Active Comparison Filters")
+
+        st.write(
+            f"**Date range:** "
+            f"{start_date:%B %d, %Y} to "
+            f"{end_date:%B %d, %Y}"
+        )
+
+        st.write(
+            f"**Product:** "
+            f"{selected_product or 'All products'}"
+        )
+
+        st.write(
+            f"**Reaction:** "
+            f"{selected_reaction or 'All reactions'}"
+        )
+
+        st.write(
+            f"**Comparison:** {month_a} vs. {month_b}"
+        )
+
+        st.caption(
+            "The selected date, product and reaction "
+            "filters are applied to both months. "
+            "Boundary months may be partial if the "
+            "date range begins or ends mid-month."
+        )
+
+       
+        if month_a == month_b:
+            st.info(
+                "You selected the same month twice. "
+                "All differences will be zero."
+            )
+
+        # Warn users about partial-month comparisons
+        selected_periods = {
+            month_a: pd.Period(month_a, freq="M"),
+            month_b: pd.Period(month_b, freq="M"),
+        }
+
+        partial_months = [
+            label
+            for label, period in selected_periods.items()
+            if (
+                start_date > period.start_time.date()
+                or end_date < period.end_time.date()
+            )
+        ]
+
+        if partial_months:
+            st.warning(
+                "Partial-month comparison: "
+                f"{', '.join(partial_months)} "
+                "is not fully covered by the selected date range. "
+                "Report-count differences may reflect unequal "
+                "reporting periods. Consider selecting complete "
+                "calendar months for a more comparable analysis."
+            )
+
+
+        # 5. Reuse US-05 report cohort filtering
+        selected_cohort = select_report_cohort(
+            reports=reports,
+            drugs=drugs,
+            reactions=reactions,
+            start_date=start_date,
+            end_date=end_date,
+            product=selected_product,
+            reaction=selected_reaction,
+        )
+
+        # 6. Run the tested US-09 comparison
+        comparison = compare_reaction_months(
+            reports=selected_cohort,
+            reactions=reactions,
+            month_a=month_a,
+            month_b=month_b,
+        )
+
+        # 7. Display the results
+        st.markdown("### Reaction Reporting Changes")
+
+        if comparison.empty:
+            st.info(
+                "No reaction records were found "
+                "for the selected months and filters."
+            )
+
+        else:
+            # Rank by absolute change, largest first
+            ranked = comparison.assign(
+                absolute_change=(
+                    comparison["difference"].abs()
+                )
+            ).sort_values(
+                ["absolute_change", "PT_NAME_ENG"],
+                ascending=[False, True],
+            )
+
+            top_changes = (
+                ranked
+                .head(change_top_n)
+                .drop(columns="absolute_change")
+                .copy()
+            )
+
+            # Display user-friendly column names
+            display_table = top_changes.rename(
+                columns={
+                    "PT_NAME_ENG": "Reaction",
+                    "month_a_reports": (
+                        f"{month_a} Reports"
+                    ),
+                    "month_b_reports": (
+                        f"{month_b} Reports"
+                    ),
+                    "difference": "Change (B - A)",
+                }
+            )
+
+            st.dataframe(
+                display_table,
+                hide_index=True,
+                width="stretch",
+            )
+
+            st.caption(
+                "Positive changes indicate more reports "
+                "in Month B. Negative changes indicate "
+                "fewer reports. Terms are ordered by "
+                "the absolute size of the difference."
+            )
+
+            # 8. Provide the full comparison table
+            with st.expander(
+                "View All Monthly Reaction Changes"
+            ):
+                st.dataframe(
+                    comparison,
+                    hide_index=True,
+                    width="stretch",
+                )
+
+        st.info(
+            "Changes describe differences in submitted "
+            "suspected adverse reaction reports. "
+            "They do not establish changes in medication "
+            "safety, risk or causality."
+        )
+
+
 
 
 # --------------------------------------------------
