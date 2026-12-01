@@ -191,3 +191,56 @@ def test_us09_rejects_invalid_month(sample_data):
         compare_reaction_months(
             cohort, reactions, "invalid-month", "2024-02"
         )
+
+
+def test_us09_both_months_have_no_reports(sample_data):
+    """Two months without qualifying reports return an empty table."""
+
+    reports, drugs, reactions = sample_data
+
+    cohort = select_reports(sample_data)
+
+    result = compare_reaction_months(
+        cohort,
+        reactions,
+        "2024-04",
+        "2024-05",
+    )
+
+    assert result.empty
+    assert list(result.columns) == [
+        "PT_NAME_ENG",
+        "month_a_reports",
+        "month_b_reports",
+        "difference",
+    ]
+
+
+def test_us09_same_month_selected_twice(sample_data):
+    """Comparing a month against itself produces zero differences."""
+
+    reports, drugs, reactions = sample_data
+
+    cohort = select_reports(sample_data)
+
+    result = compare_reaction_months(
+        cohort,
+        reactions,
+        "2024-01",
+        "2024-01",
+    )
+
+    assert not result.empty
+
+    assert (
+        result["month_a_reports"]
+        == result["month_b_reports"]
+    ).all()
+
+    assert (result["difference"] == 0).all()
+
+    # Check that the comparison still returns actual counts.
+    table = result.set_index("PT_NAME_ENG")
+
+    assert table.loc["Headache", "month_a_reports"] == 1
+    assert table.loc["Nausea", "month_a_reports"] == 2

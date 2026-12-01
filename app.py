@@ -834,11 +834,38 @@ with drilldown_tab:
             "date range begins or ends mid-month."
         )
 
+       
         if month_a == month_b:
             st.info(
                 "You selected the same month twice. "
                 "All differences will be zero."
             )
+
+        # Warn users about partial-month comparisons
+        selected_periods = {
+            month_a: pd.Period(month_a, freq="M"),
+            month_b: pd.Period(month_b, freq="M"),
+        }
+
+        partial_months = [
+            label
+            for label, period in selected_periods.items()
+            if (
+                start_date > period.start_time.date()
+                or end_date < period.end_time.date()
+            )
+        ]
+
+        if partial_months:
+            st.warning(
+                "Partial-month comparison: "
+                f"{', '.join(partial_months)} "
+                "is not fully covered by the selected date range. "
+                "Report-count differences may reflect unequal "
+                "reporting periods. Consider selecting complete "
+                "calendar months for a more comparable analysis."
+            )
+
 
         # 5. Reuse US-05 report cohort filtering
         selected_cohort = select_report_cohort(
