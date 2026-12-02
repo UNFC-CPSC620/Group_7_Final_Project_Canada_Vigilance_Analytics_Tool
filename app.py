@@ -409,6 +409,14 @@ with rankings_tab:
         f"Displaying up to {top_n} terms per ranking."
     )
 
+    ranking_filters = {
+        "start_date": start_date.isoformat(),
+        "end_date": end_date.isoformat(),
+        "product_filter": selected_product,
+        "reaction_filter": selected_reaction,
+        "top_n": top_n,
+    }
+
     product_tab, reaction_tab = st.tabs([
         "Products",
         "Reactions",
@@ -436,6 +444,17 @@ with rankings_tab:
                 width="stretch",
             )
 
+        st.download_button(
+            "Download product ranking CSV",
+            view.product_rankings[["DRUGNAME", "report_count"]]
+            .assign(**ranking_filters)
+            .to_csv(index=False),
+            file_name="product_ranking.csv",
+            mime="text/csv",
+            disabled=view.product_rankings.empty,
+            on_click="ignore",
+        )
+
     # Reaction rankings
     with reaction_tab:
 
@@ -457,6 +476,17 @@ with rankings_tab:
                 hide_index=True,
                 width="stretch",
             )
+
+        st.download_button(
+            "Download reaction ranking CSV",
+            view.reaction_rankings[["PT_NAME_ENG", "report_count"]]
+            .assign(**ranking_filters)
+            .to_csv(index=False),
+            file_name="reaction_ranking.csv",
+            mime="text/csv",
+            disabled=view.reaction_rankings.empty,
+            on_click="ignore",
+        )
 
 
 # --------------------------------------------------
