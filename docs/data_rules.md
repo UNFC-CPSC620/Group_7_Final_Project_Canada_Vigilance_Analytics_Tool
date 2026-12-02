@@ -78,6 +78,13 @@ its label column, a chart title and the selected `top_n`. The chart explains
 why category totals can exceed the number of unique reports and shows a message
 when no named terms are available.
 
+The **Products** and **Reactions** ranking tabs each offer a CSV download.
+Each CSV contains the visible Top-N terms and their distinct-report counts,
+in the same order as the ranking table. It also records the inclusive initial
+receipt dates, the product and reaction filters, and the selected Top-N
+limit. A blank filter value represents all products or reactions. Downloads
+contain only aggregate rows and are unavailable when a ranking has no rows.
+
 ## Monthly trends by recorded seriousness
 
 The Monthly Trends tab uses the same selected reports for the overall trend
